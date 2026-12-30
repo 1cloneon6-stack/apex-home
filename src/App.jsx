@@ -350,10 +350,13 @@ function ApexHomeApp() {
   const [timerLeft, setTimerLeft] = useState(60);
   const [timerRunning, setTimerRunning] = useState(false);
   const [timerFinished, setTimerFinished] = useState(false);
+  const [isAlarmRinging, setIsAlarmRinging] = useState(false);
   const [soundOn, setSoundOn] = useState(true);
   const [customMin, setCustomMin] = useState(1);
   const [customSec, setCustomSec] = useState(0);
   const audioCtxRef = useRef(null);
+  const alarmIntervalRef = useRef(null);
+  const alarmTimeoutRef = useRef(null);
 
   // AI Coach Drawer state
   const [aiOpen, setAiOpen] = useState(false);
@@ -371,7 +374,20 @@ function ApexHomeApp() {
     saveState(state);
   }, [state]);
 
-  // Web Audio Beep on Timer Complete
+  // Stop repeating alarm immediately
+  const stopAlarm = () => {
+    if (alarmIntervalRef.current) {
+      clearInterval(alarmIntervalRef.current);
+      alarmIntervalRef.current = null;
+    }
+    if (alarmTimeoutRef.current) {
+      clearTimeout(alarmTimeoutRef.current);
+      alarmTimeoutRef.current = null;
+    }
+    setIsAlarmRinging(false);
+  };
+
+  // Loud single beep (square wave at max gain)
   const playBeep = () => {
     if (!soundOn) return;
     try {
@@ -379,24 +395,42 @@ function ApexHomeApp() {
       if (!AudioCtx) return;
       if (!audioCtxRef.current) audioCtxRef.current = new AudioCtx();
       const ctx = audioCtxRef.current;
+      if (ctx.state === 'suspended') ctx.resume();
+
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = 880;
-      gain.gain.value = 0.15;
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(1000, ctx.currentTime);
+      gain.gain.setValueAtTime(1.0, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.35);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start();
+      osc.start(ctx.currentTime);
       osc.stop(ctx.currentTime + 0.35);
     } catch (e) {}
   };
+
+  // Repeat loud beep every 0.6s for 10 seconds
+  const startLoudAlarm = () => {
+    stopAlarm();
+    if (!soundOn) return;
+    setIsAlarmRinging(true);
+    playBeep();
+    alarmIntervalRef.current = setInterval(playBeep, 600);
+    alarmTimeoutRef.current = setTimeout(() => {
+      stopAlarm();
+    }, 10000);
+  };
+
+  // Clean up timers on unmount
+  useEffect(() => () => stopAlarm(), []);
 
   useEffect(() => {
     if (!timerRunning) return;
     if (timerLeft <= 0) {
       setTimerRunning(false);
       setTimerFinished(true);
-      playBeep();
+      startLoudAlarm();
       return;
     }
     const id = setInterval(() => {
@@ -405,7 +439,8 @@ function ApexHomeApp() {
     return () => clearInterval(id);
   }, [timerRunning, timerLeft]);
 
-    const openTimer = (label, seconds) => {
+  const openTimer = (label, seconds) => {
+    stopAlarm();
     setTimerLabel(label);
     setTimerPreset(seconds);
     setTimerLeft(seconds);
@@ -879,7 +914,7 @@ function ApexHomeApp() {
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${
                       foodCategory === cat ? 'bg-[#3B8F84] text-white' : 'bg-[#f4f7f6] text-[#5b6d69]'
                     }`}
-                          >
+                  >
                     {cat}
                   </button>
                 ))}
@@ -1083,7 +1118,10 @@ function ApexHomeApp() {
               <div className="flex gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setSoundOn((s) => !s)}
+                  onClick={() => {
+                    if (soundOn) stopAlarm();
+                    setSoundOn((s) => !s);
+                  }}
                   className="p-2 rounded-xl bg-[#f4f7f6]"
                   aria-label="Toggle Sound"
                 >
@@ -1092,6 +1130,7 @@ function ApexHomeApp() {
                 <button
                   type="button"
                   onClick={() => {
+                    stopAlarm();
                     setTimerRunning(false);
                     setTimerOpen(false);
                   }}
@@ -1104,12 +1143,25 @@ function ApexHomeApp() {
             <div className={`text-5xl font-extrabold tabular-nums ${timerFinished ? 'text-[#d96941]' : 'text-[#3B8F84]'}`}>
               {formatTime(timerLeft)}
             </div>
+            {isAlarmRinging && (
+              <button
+                type="button"
+                onClick={() => {
+                  stopAlarm();
+                  setTimerFinished(false);
+                }}
+                className="w-full py-3 rounded-2xl bg-red-600 text-white text-sm font-extrabold shadow-lg animate-pulse"
+              >
+                Stop Alarm
+              </button>
+            )}
             <div className="flex justify-center gap-2">
               {[30, 60, 90, 120].map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => {
+                    stopAlarm();
                     setTimerRunning(false);
                     setTimerFinished(false);
                     setTimerPreset(s);
@@ -1143,6 +1195,7 @@ function ApexHomeApp() {
               <button
                 type="button"
                 onClick={() => {
+                  stopAlarm();
                   const total = Math.max(5, customMin * 60 + customSec);
                   setTimerRunning(false);
                   setTimerFinished(false);
@@ -1158,6 +1211,7 @@ function ApexHomeApp() {
               <button
                 type="button"
                 onClick={() => {
+                  stopAlarm();
                   setTimerFinished(false);
                   setTimerRunning((r) => !r);
                 }}
@@ -1169,6 +1223,7 @@ function ApexHomeApp() {
               <button
                 type="button"
                 onClick={() => {
+                  stopAlarm();
                   setTimerRunning(false);
                   setTimerFinished(false);
                   setTimerLeft(timerPreset);
