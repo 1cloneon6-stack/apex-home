@@ -1,25 +1,23 @@
 <!doctype html>
 <html lang="en">
-  <link rel="manifest" href="/manifest.json" />
-<meta name="theme-color" content="#3B8F84" />
-<link rel="icon" type="image/png" href="/1798656196680.png" />
-<link rel="apple-touch-icon" href="/1798656196680.png" />
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>APEX HOME — Smart Home Fitness</title>
+    <title>APEX HOME - Smart Home Fitness</title>
     <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#3B8F84" />
+    <link rel="icon" type="image/png" href="/1798656196680.png" />
+    <link rel="apple-touch-icon" href="/1798656196680.png" />
   </head>
-  <script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js');
-    });
-  }
-  </script>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js');
+        });
+      }
+    </script>
   </body>
 </html>
