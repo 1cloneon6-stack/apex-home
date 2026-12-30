@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.netlify.apex_home_h2c1.twa",
+        "sha256_cert_fingerprints": ["49:FB:92:48:D1:AD:4C:F0:D9:66:3D:18:6A:A2:59:DB:3C:89:55:36:05:2E:4A:AF:F8:8D:F6:66:DD:74:3B:F7"]
+      }
+    }]
